@@ -53,7 +53,15 @@ def read_source(filename: str, columns: list[str]) -> pd.DataFrame:
     missing = sorted(set(columns) - set(frame.columns))
     if missing:
         raise KeyError(f"{filename} is missing expected fields: {missing}")
-    return frame[columns].copy()
+    # pandas 3.0.6 decodes XPORT zero as +/-2**-260 (pandas-dev/pandas#70523).
+    # Match exactly on these verified numeric inputs: neither near-zero values
+    # nor missing observations should be reclassified.
+    selected = frame[columns].copy()
+    numeric = selected.select_dtypes(include="number").columns
+    artifact = 2.0 ** -260
+    values = selected[numeric]
+    selected[numeric] = values.mask(values.isin([artifact, -artifact]), 0.0)
+    return selected
 
 
 def build_analysis_frame() -> pd.DataFrame:
@@ -104,12 +112,11 @@ def build_analysis_frame() -> pd.DataFrame:
     frame["mean_sodium_mg"] = frame[["DR1TSODI", "DR2TSODI"]].mean(
         axis=1, skipna=False
     )
-    frame["fiber_g_per_1000_kcal"] = (
-        frame["mean_fiber_g"] / frame["mean_energy_kcal"] * 1000
-    )
-    frame["sodium_mg_per_1000_kcal"] = (
-        frame["mean_sodium_mg"] / frame["mean_energy_kcal"] * 1000
-    )
+    # A reliable recall may have zero energy. Only divide by a positive
+    # two-day mean; a missing recall must not turn into a single-day estimate.
+    energy = frame["mean_energy_kcal"].where(frame["mean_energy_kcal"] > 0)
+    frame["fiber_g_per_1000_kcal"] = frame["mean_fiber_g"] / energy * 1000
+    frame["sodium_mg_per_1000_kcal"] = frame["mean_sodium_mg"] / energy * 1000
     frame["age_group"] = pd.cut(
         frame["RIDAGEYR"],
         bins=[20, 40, 60, np.inf],
@@ -121,25 +128,15 @@ def build_analysis_frame() -> pd.DataFrame:
 
 
 def eligibility_masks(frame: pd.DataFrame) -> dict[str, pd.Series]:
-    positive_weight = frame["WTDR2D"].fillna(0) > 0
+    positive_weight = np.isfinite(frame["WTDR2D"]) & (frame["WTDR2D"] > 0)
     reliable = (frame["DR1DRSTZ"] == 1) & (frame["DR2DRSTZ"] == 1)
     adult = frame["RIDAGEYR"] >= 20
     nonpregnant = frame["RIDEXPRG"].ne(1) | frame["RIDEXPRG"].isna()
+    fields = ["DR1TKCAL", "DR2TKCAL", "DR1TFIBE", "DR2TFIBE", "DR1TSODI", "DR2TSODI"]
+    kcal1, kcal2 = frame["DR1TKCAL"], frame["DR2TKCAL"]
     nutrient_complete = (
-        frame[
-            [
-                "DR1TKCAL",
-                "DR2TKCAL",
-                "DR1TFIBE",
-                "DR2TFIBE",
-                "DR1TSODI",
-                "DR2TSODI",
-            ]
-        ]
-        .notna()
-        .all(axis=1)
-        & (frame["DR1TKCAL"] > 0)
-        & (frame["DR2TKCAL"] > 0)
+        np.isfinite(frame[fields]).all(axis=1)
+        & (kcal1 >= 0) & (kcal2 >= 0) & ((kcal1 + kcal2) > 0)
     )
     analytic = (
         positive_weight & reliable & adult & nonpregnant & nutrient_complete
@@ -151,6 +148,7 @@ def eligibility_masks(frame: pd.DataFrame) -> dict[str, pd.Series]:
         "nonpregnant": nonpregnant,
         "nutrient_complete": nutrient_complete,
         "analytic": analytic,
+        "strict": analytic & (kcal1 > 0) & (kcal2 > 0),
         "regression": analytic & frame["INDFMPIR"].notna(),
     }
 
@@ -330,6 +328,8 @@ These estimates use NHANES 2017–2018 two-day dietary weights and Taylor-linear
 - **Sodium density:** {sodium["estimate"]:.1f} mg per 1,000 kcal (95% CI {sodium["lower_95"]:.1f} to {sodium["upper_95"]:.1f}).
 - **Adjusted income association with fiber density:** {income_fiber["estimate"]:.2f} g per 1,000 kcal per one-unit increase in income-to-poverty ratio (95% CI {income_fiber["lower_95"]:.2f} to {income_fiber["upper_95"]:.2f}), adjusted for age group and sex.
 
+The primary analysis requires positive combined energy over two reliable days. See the [sensitivity analysis](report.md#sensitivity-to-the-daily-energy-rule) for the alternative requiring positive energy each day.
+
 The regression result is a descriptive cross-sectional association, not a causal effect. Two recalls do not recover long-term usual intake, and dietary measurement error remains.
 """
     (OUTPUT_DIR / "summary.md").write_text(
@@ -340,8 +340,21 @@ The regression result is a descriptive cross-sectional association, not a causal
 def main() -> None:
     frame = build_analysis_frame()
     masks = eligibility_masks(frame)
+    # Frozen-file checks against the CDC codebook and the independent R read.
+    # A weighted estimate alone cannot flag a tiny positive weight in place of zero.
+    counts = {
+        "positive two-day weights": (masks["positive_weight"].sum(), 6639),
+        "zero two-day weights": (frame["WTDR2D"].eq(0).sum(), 1002),
+        "primary adults": (masks["analytic"].sum(), 4095),
+        "strict adults": (masks["strict"].sum(), 4092),
+        "observed zero income ratios": (frame["INDFMPIR"].eq(0).sum(), 91),
+    }
+    for label, (actual, expected) in counts.items():
+        if actual != expected:
+            raise ValueError(f"NHANES 2017-2018 {label}: expected {expected}, got {actual}")
     flow = cohort_flow(frame, masks)
     estimates = descriptive_estimates(frame, masks["analytic"])
+    strict = descriptive_estimates(frame, masks["strict"])
     regressions = regression_estimates(frame, masks["regression"])
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -350,12 +363,11 @@ def main() -> None:
         index=False,
         lineterminator="\n",
     )
-    estimates.to_csv(
-        OUTPUT_DIR / "nutrient_density_by_group.csv",
-        index=False,
-        float_format="%.4f",
-        lineterminator="\n",
-    )
+    for name, results in [
+        ("nutrient_density_by_group.csv", estimates),
+        ("nutrient_density_strict.csv", strict),
+    ]:
+        results.to_csv(OUTPUT_DIR / name, index=False, float_format="%.4f", lineterminator="\n")
     regressions.to_csv(
         OUTPUT_DIR / "regression_coefficients.csv",
         index=False,
@@ -367,7 +379,7 @@ def main() -> None:
     plot_coefficients(ASSET_DIR / "adjusted-associations.svg", regressions)
     write_summary(estimates, regressions, flow)
     from executed_report import write_report
-    write_report(frame, masks, estimates, regressions, flow, OUTPUT_DIR)
+    write_report(frame, masks, estimates, strict, regressions, flow, OUTPUT_DIR)
 
 
 if __name__ == "__main__":

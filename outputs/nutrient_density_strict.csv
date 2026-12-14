@@ -1,0 +1,13 @@
+group_type,group,measure,estimate,standard_error,lower_95,upper_95,unweighted_n,effective_n,design_df
+Overall,All adults,"Fiber (g per 1,000 kcal)",8.2928,0.1305,8.0147,8.5708,4092,1444.5092,15
+Overall,All adults,"Sodium (mg per 1,000 kcal)",1668.1367,11.3990,1643.8403,1692.4331,4092,1444.5092,15
+Sex,Male,"Fiber (g per 1,000 kcal)",7.7645,0.1590,7.4256,8.1034,1976,664.8962,15
+Sex,Male,"Sodium (mg per 1,000 kcal)",1682.5061,15.3711,1649.7432,1715.2689,1976,664.8962,15
+Sex,Female,"Fiber (g per 1,000 kcal)",8.7856,0.1513,8.4630,9.1082,2116,782.7953,15
+Sex,Female,"Sodium (mg per 1,000 kcal)",1654.7300,16.6430,1619.2563,1690.2038,2116,782.7953,15
+Age group,20-39,"Fiber (g per 1,000 kcal)",8.0133,0.1750,7.6403,8.3863,1190,551.6767,15
+Age group,20-39,"Sodium (mg per 1,000 kcal)",1727.0806,16.7985,1691.2753,1762.8858,1190,551.6767,15
+Age group,40-59,"Fiber (g per 1,000 kcal)",8.0395,0.1714,7.6742,8.4048,1317,412.3591,15
+Age group,40-59,"Sodium (mg per 1,000 kcal)",1641.7267,19.1097,1600.9953,1682.4581,1317,412.3591,15
+Age group,60+,"Fiber (g per 1,000 kcal)",8.9306,0.1872,8.5317,9.3296,1585,522.2289,15
+Age group,60+,"Sodium (mg per 1,000 kcal)",1628.4693,17.0568,1592.1136,1664.8251,1585,522.2289,15

@@ -2,9 +2,9 @@ name: Reproduce NHANES in R
 on:
   push:
     branches: [main]
-    paths: ["tidyverse/**", "data/source-manifest.json", "outputs/nutrient_density_by_group.csv", ".github/workflows/tidyverse.yml"]
+    paths: ["tidyverse/**", "data/source-manifest.json", "outputs/nutrient_density_*.csv", "scripts/run_analysis.py", "src/survey_methods.py", ".github/workflows/tidyverse.yml"]
   pull_request:
-    paths: ["tidyverse/**", "data/source-manifest.json", "outputs/nutrient_density_by_group.csv", ".github/workflows/tidyverse.yml"]
+    paths: ["tidyverse/**", "data/source-manifest.json", "outputs/nutrient_density_*.csv", "scripts/run_analysis.py", "src/survey_methods.py", ".github/workflows/tidyverse.yml"]
   workflow_dispatch:
 
 permissions:

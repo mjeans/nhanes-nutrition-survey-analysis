@@ -6,12 +6,12 @@ import scipy
 from survey_methods import survey_mean
 
 
-def table(frame):
+def table(frame, decimals=3):
     columns = list(frame.columns)
     def cell(value):
         if pd.isna(value):
             return "Not estimable"
-        return f"{value:.3f}" if isinstance(value, (float, np.floating)) else str(value).replace("|", "/")
+        return f"{value:.{decimals}f}" if isinstance(value, (float, np.floating)) else str(value).replace("|", "/")
     return "\n".join([
         "| " + " | ".join(columns) + " |",
         "| " + " | ".join(["---"] * len(columns)) + " |",
@@ -19,7 +19,15 @@ def table(frame):
     ])
 
 
-def write_report(frame, masks, estimates, regressions, flow, output):
+def write_report(frame, masks, estimates, strict, regressions, flow, output):
+    # The alternative cohort is a parallel analysis, not a regression exclusion.
+    columns = ["measure", "unweighted_n", "estimate"]
+    energy = estimates.loc[estimates.group_type == "Overall", columns].merge(
+        strict.loc[strict.group_type == "Overall", columns],
+        on="measure", suffixes=("_primary", "_strict"), validate="one_to_one",
+    )
+    energy["strict_minus_primary"] = energy["estimate_strict"] - energy["estimate_primary"]
+    energy.columns = ["Measure", "Primary n", "Primary mean", "Strict n", "Strict mean", "Change"]
     # Compare observed outcome distributions by income-response status without
     # pretending this identifies a missing-at-random mechanism.
     rows = []
@@ -58,11 +66,16 @@ def write_report(frame, masks, estimates, regressions, flow, output):
         "## Question and population",
         "How do two-day fiber and sodium densities vary by age, sex, and family income-to-poverty ratio? This analysis uses public-use NHANES 2017–2018 adults aged 20+, excludes those identified as pregnant, and requires two reliable recalls and positive WTDR2D weights. It is a cross-sectional portfolio analysis, not clinical guidance.",
         "## Cohort flow", table(flow),
+        "The primary analysis requires nonnegative daily energy and a positive two-day total. A reliable zero-energy day is retained. Zero two-day weights are excluded before defining the survey design. [Import correction and audit trail](../CHANGELOG.md).",
         "## Descriptive estimates",
-        "Weighted ratio means; Taylor-linearized SEs; t-based 95% intervals using domain design degrees of freedom. Sample counts are unweighted.",
+        "Survey-weighted means of individual two-day nutrient densities; Taylor-linearized SEs; t-based 95% intervals using domain design degrees of freedom. Sample counts are unweighted.",
         "![Fiber density, age-domain point estimates with 95% intervals](../assets/fiber-density-by-age.svg)",
         "![Sodium density, age-domain point estimates with 95% intervals](../assets/sodium-density-by-age.svg)",
         table(estimates[["group", "measure", "estimate", "lower_95", "upper_95", "unweighted_n", "design_df"]]),
+        "## Sensitivity to the daily energy rule",
+        "The stricter alternative requires positive energy on each day. All other eligibility and survey rules are unchanged. Changes are strict minus primary, not hypothesis tests.",
+        table(energy, decimals=4),
+        "Compare all six domains: [primary estimates](nutrient_density_by_group.csv) and [strict estimates](nutrient_density_strict.csv), including SEs and 95% intervals. The [independent R analysis](../tidyverse/README.md) checks both tables.",
         "## Adjusted associations",
         "![Mutually adjusted nutrient-density associations with 95% intervals](../assets/adjusted-associations.svg)",
         "[All coefficients, sample counts, and regression residual df](regression_coefficients.csv). These are descriptive associations, not causal effects. Group-interval overlap is not a test of a between-group contrast.",

@@ -1,6 +1,6 @@
 # NHANES in R: reproducing a nutrition table with the tidyverse
 
-**Can an independent R analysis reproduce a published Python table from the original survey files?** For the 2017–2018 NHANES nutrient-density table, all **84 numeric cells** match at the published precision. The comparison also uncovered a difference in how two readers handle zeros.
+**Can an independent R analysis reproduce a Python table from the original survey files?** For the 2017–2018 NHANES nutrient-density analysis, **84 of 84 numeric cells** match at the published precision in each of two tables. Replicating the first table also exposed an import issue that is now [corrected in Python](../CHANGELOG.md).
 
 [Analysis code](analysis.R) · [ggplot2 code](plot.R) · [Results and audit](outputs/replication.md) · [R estimates](outputs/estimates.csv) · [Python reference](../outputs/nutrient_density_by_group.csv)
 
@@ -18,12 +18,12 @@ Among 4,095 adults, the weighted mean per 1,000 kcal was **8.29 g of fiber** (95
 
 ## Why three records matter
 
-In a comparison of these files, pandas 3.0.6 returned approximately `5.4e-79` for values that R read as zero. This changes two eligibility checks in the [original analysis](../scripts/run_analysis.py):
+R read zeros where pandas 3.0.6 returned approximately `5.4e-79`. The [earlier Python analysis](https://github.com/mjeans/nhanes-nutrition-survey-analysis/blob/e644a3e49298c66f487c56e570d3342a95473361/scripts/run_analysis.py) treated those values as positive. The [corrected import](../scripts/run_analysis.py) restores the exact zero before applying either eligibility rule.
 
-- **Two-day weights.** The [CDC Day 1 codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DR1TOT_J.htm#WTDR2D) lists 6,639 positive weights and 1,002 zeros. The Python flow counts 7,641 as positive. R uses 6,639. Both retain 6,491 reliable pairs, then 4,139 adults aged 20+ and 4,095 not identified as pregnant. Income is not required for this table.
-- **Energy.** The [Day 2 documentation](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DR2TOT_J.htm) explains how a reliable recall can have zero energy. Three otherwise eligible adults had one such day. The Python filter requires positive energy each day, but the tiny positive readings pass that test. To reproduce the published cohort, R keeps actual zeros, requires nonnegative daily energy and a positive two-day total, and requires complete energy, fiber and sodium on both days.
+- **Two-day weights.** Both implementations now agree with the [CDC Day 1 codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DR1TOT_J.htm#WTDR2D): 6,639 positive weights and 1,002 zeros. The earlier count of 7,641 included those zeros. The reliable-recall step already excluded them. Both programs retain 6,491 reliable pairs, then 4,139 adults aged 20+ and 4,095 not identified as pregnant.
+- **Energy.** The [Day 2 documentation](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DR2TOT_J.htm) explains how a reliable recall can have zero energy. Three otherwise eligible adults had one such day. The old Python rule inadvertently retained them. Both analyses now explicitly require complete dietary values, nonnegative daily energy and a positive two-day total. No zero is replaced with a positive number.
 
-Requiring strictly positive energy **each day** in R yields 4,092 adults. The overall sodium estimate changes by −0.094 mg per 1,000 kcal. See [all 12 sensitivity comparisons](outputs/replication.md#sensitivity-to-a-zero-energy-day). Agreement on this table does not validate every step in the original report.
+Requiring strictly positive energy **each day** instead yields 4,092 adults and changes the overall sodium estimate by −0.094 mg per 1,000 kcal. [Compare all 12 sensitivity estimates](outputs/replication.md#sensitivity-to-a-zero-energy-day). R checks both tables, not the entire Python regression analysis.
 
 ## Run from the repository root
 

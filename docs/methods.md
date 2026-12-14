@@ -4,6 +4,8 @@
 
 The target population is U.S. civilian noninstitutionalized adults aged 20 years or older represented by NHANES 2017–2018 participants with two reliable 24-hour dietary recalls and a positive two-day dietary weight. Participants identified as pregnant at the mobile examination are excluded because energy and nutrient requirements differ during pregnancy.
 
+Both recalls must be reliable (status 1) with finite energy, fiber and sodium. Energy must be nonnegative each day and positive in total. A [reliable zero-energy day is possible](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DR2TOT_J.htm). It contributes its reported nutrient values to the two-day totals. A missing day is never treated as zero.
+
 For each participant, day 1 and day 2 energy, dietary fiber, and sodium are averaged. Nutrient density is then defined as:
 
 ```text
@@ -11,7 +13,9 @@ fiber density = mean fiber grams / mean energy kcal × 1,000
 sodium density = mean sodium milligrams / mean energy kcal × 1,000
 ```
 
-The primary descriptive estimands are survey-weighted mean nutrient densities overall and within prespecified age and sex domains.
+The primary descriptive estimands are survey-weighted means of the individual nutrient densities overall and within age and sex domains. They are not a ratio of population totals or an average of daily ratios.
+
+The [strict sensitivity analysis](../outputs/nutrient_density_strict.csv) requires positive energy on both days, with no other changes. It uses the same positive-weight survey design; only the analysis domain changes. Regressions and missing-income scenarios retain the primary energy rule. An income-to-poverty ratio of zero is observed income information, not nonresponse.
 
 ## Survey design
 
@@ -55,5 +59,7 @@ The implementation is intended to be inspectable and educational. A publication-
 Full eligible-design PSU totals remain in Taylor variance calculations, including zeros outside a domain. The df policy follows the represented domain design (`degf` on the subset in R). A full-design stratum containing only one PSU is rejected: no silent deletion or automatic lonely-PSU adjustment is applied. Duplicate indices, nonunique person merges, and rank-deficient regressions are rejected.
 
 The three CDC downloads are checked against `data/source-manifest.json`. A changed checksum is a review event, not permission to silently refresh the reference data. Raw XPT files remain ignored.
+
+For these files, the pinned pandas XPORT reader can turn a stored zero into a tiny nonzero value ([upstream issue and fix](https://github.com/pandas-dev/pandas/pull/70523)). At import, only numeric values equal to `2.0 ** -260` or its negative are mapped to zero. No tolerance or rounding is applied. The [CDC codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DR1TOT_J.htm#WTDR2D) gives 6,639 positive two-day weights and 1,002 zeros. The pipeline checks both counts and the [R companion](../tidyverse/README.md) independently verifies the primary and strict descriptive tables.
 
 The [executed report](../outputs/report.md) separates measured outcome differences by income-response status from a simple delta-shift missing-income stress test. Scenario coefficient estimates do not include inferential intervals because deterministic imputation does not account for missing-data uncertainty.
