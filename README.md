@@ -6,6 +6,14 @@ A reproducible nutritional-epidemiology analysis of public-use NHANES 2017–201
 
 > This is a portfolio analysis of deidentified public-use data, not clinical guidance. Estimates describe population dietary intake and do not identify causes or individual health needs.
 
+## R and the tidyverse
+
+[Reproduce the nutrient-density table in R](tidyverse/README.md) · [View the ggplot2 figure](tidyverse/outputs/nutrient-density.svg) · [Compare the estimates](tidyverse/outputs/replication.md)
+
+The R workflow joins the original public files with `dplyr`, reshapes dietary recalls with `tidyr` and uses `survey` for design-based inference. All 84 numeric cells match the Python table at its published precision.
+
+**Import note:** The Python cohort flow counts 7,641 positive two-day weights; CDC documents 6,639 positive weights and 1,002 zeros. The reliable-recall filter removes the extra records. [See why the handling of zeros also affects three adults](tidyverse/README.md#why-three-records-matter) and how the estimates change under a stricter energy rule.
+
 ## Why this project
 
 Nutrition analyses built from national surveys require more than downloading a spreadsheet. This repository makes the analytic decisions visible:
@@ -36,18 +44,19 @@ Read the [executed analysis report](outputs/report.md) for cohort flow, adjusted
 ```text
 .
 ├── .github/workflows/   Automated validation
-├── assets/              Deterministically generated figure
+├── assets/              Deterministically generated figures
 ├── data/                Data provenance and governance notes
 ├── docs/                Estimands, design, and limitations
 ├── outputs/             Reproducible results
 ├── scripts/             CDC download, cohort construction, and analysis
 ├── src/                 Inspectable survey-statistics functions
-└── tests/               Unit and regression tests
+├── tests/               Unit and regression tests
+└── tidyverse/           Independent R reproduction, checks and ggplot2 figure
 ```
 
 ## Reproduce the analysis
 
-Python 3.12 is recommended.
+For the [R reproduction](tidyverse/README.md#run-from-the-repository-root), run `Rscript --vanilla tidyverse/run.R` after installing the listed R packages. For the full Python analysis, Python 3.12 is recommended.
 
 ```bash
 python -m pip install -r requirements.txt
