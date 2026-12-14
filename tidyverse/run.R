@@ -21,8 +21,11 @@ stopifnot(strict_estimates$unweighted_n[strict_estimates$group == "All adults"] 
 # No published estimate is used to select observations or fit the survey models.
 reference <- readr::read_csv("outputs/nutrient_density_by_group.csv", show_col_types = FALSE)
 checks <- verify_table(estimates, reference)
+strict_reference <- readr::read_csv("outputs/nutrient_density_strict.csv", show_col_types = FALSE)
+strict_checks <- verify_table(strict_estimates, strict_reference)
 source("tidyverse/tests.R")
-message(sum(checks$match), "/", nrow(checks), " numeric cells matched.")
+message("Primary: ", sum(checks$match), "/", nrow(checks), " cells matched. Strict: ",
+        sum(strict_checks$match), "/", nrow(strict_checks), " cells matched.")
 
 plot <- density_plot(estimates)
 layers <- ggplot_build(plot)$data
@@ -37,7 +40,8 @@ estimates |>
   mutate(across(c(estimate, standard_error, lower_95, upper_95, effective_n),
                 ~sprintf("%.8f", .x))) |>
   readr::write_csv(file.path(out, "estimates.csv"))
-writeLines(report_lines(estimates, strict_estimates, checks), file.path(out, "replication.md"))
+writeLines(report_lines(estimates, strict_estimates, checks, strict_checks),
+           file.path(out, "replication.md"))
 ggsave(file.path(out, "nutrient-density.svg"), plot, width = 10.6, height = 6.4,
        device = svglite::svglite)
 message("Wrote aggregate outputs in ", out)

@@ -10,15 +10,15 @@ A reproducible nutritional-epidemiology analysis of public-use NHANES 2017–201
 
 [Reproduce the nutrient-density table in R](tidyverse/README.md) · [View the ggplot2 figure](tidyverse/outputs/nutrient-density.svg) · [Compare the estimates](tidyverse/outputs/replication.md)
 
-The R workflow joins the original public files with `dplyr`, reshapes dietary recalls with `tidyr` and uses `survey` for design-based inference. All 84 numeric cells match the Python table at its published precision.
+The R workflow joins the original public files with `dplyr`, reshapes dietary recalls with `tidyr` and uses `survey` for design-based inference. The [primary](outputs/nutrient_density_by_group.csv) and [stricter](outputs/nutrient_density_strict.csv) Python tables each match all 84 numeric cells in R at the published precision.
 
-**Import note:** The Python cohort flow counts 7,641 positive two-day weights; CDC documents 6,639 positive weights and 1,002 zeros. The reliable-recall filter removes the extra records. [See why the handling of zeros also affects three adults](tidyverse/README.md#why-three-records-matter) and how the estimates change under a stricter energy rule.
+**What the replication caught:** The Python reader treated zeros as tiny positive numbers. Correcting the import reduced the count of positive two-day weights from 7,641 to 6,639. The primary cohort remains 4,095 adults; requiring positive energy on each day instead of over both days gives 4,092. [Compare the two rules](outputs/report.md#sensitivity-to-the-daily-energy-rule) · [Correction history](CHANGELOG.md)
 
 ## Why this project
 
 Nutrition analyses built from national surveys require more than downloading a spreadsheet. This repository makes the analytic decisions visible:
 
-- two 24-hour recalls are averaged before energy adjustment;
+- two reliable recalls are combined before energy adjustment, with nonnegative daily energy and a positive two-day total;
 - the NHANES two-day dietary weight (`WTDR2D`) defines the represented population;
 - Taylor linearization accounts for stratification and clustering;
 - subgroup estimates are calculated as domains rather than treating each subgroup as a simple random sample;

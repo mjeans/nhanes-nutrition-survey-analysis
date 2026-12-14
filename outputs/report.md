@@ -9,16 +9,18 @@ How do two-day fiber and sodium densities vary by age, sex, and family income-to
 | stage | participants |
 | --- | --- |
 | Merged demographic participants | 9254 |
-| Positive two-day dietary weight | 7641 |
+| Positive two-day dietary weight | 6639 |
 | Two reliable dietary recalls | 6491 |
 | Age 20 years or older | 4139 |
 | Not identified as pregnant | 4095 |
 | Complete energy, fiber, and sodium | 4095 |
 | Complete income-to-poverty ratio for regression | 3644 |
 
+The primary analysis requires nonnegative daily energy and a positive two-day total. A reliable zero-energy day is retained. Zero two-day weights are excluded before defining the survey design. [Import correction and audit trail](../CHANGELOG.md).
+
 ## Descriptive estimates
 
-Weighted ratio means; Taylor-linearized SEs; t-based 95% intervals using domain design degrees of freedom. Sample counts are unweighted.
+Survey-weighted means of individual two-day nutrient densities; Taylor-linearized SEs; t-based 95% intervals using domain design degrees of freedom. Sample counts are unweighted.
 
 ![Fiber density, age-domain point estimates with 95% intervals](../assets/fiber-density-by-age.svg)
 
@@ -38,6 +40,17 @@ Weighted ratio means; Taylor-linearized SEs; t-based 95% intervals using domain 
 | 40-59 | Sodium (mg per 1,000 kcal) | 1642.327 | 1601.608 | 1683.046 | 1318 | 15 |
 | 60+ | Fiber (g per 1,000 kcal) | 8.931 | 8.532 | 9.329 | 1586 | 15 |
 | 60+ | Sodium (mg per 1,000 kcal) | 1628.584 | 1592.271 | 1664.897 | 1586 | 15 |
+
+## Sensitivity to the daily energy rule
+
+The stricter alternative requires positive energy on each day. All other eligibility and survey rules are unchanged. Changes are strict minus primary, not hypothesis tests.
+
+| Measure | Primary n | Primary mean | Strict n | Strict mean | Change |
+| --- | --- | --- | --- | --- | --- |
+| Fiber (g per 1,000 kcal) | 4095 | 8.2923 | 4092 | 8.2928 | 0.0005 |
+| Sodium (mg per 1,000 kcal) | 4095 | 1668.2304 | 4092 | 1668.1367 | -0.0937 |
+
+Compare all six domains: [primary estimates](nutrient_density_by_group.csv) and [strict estimates](nutrient_density_strict.csv), including SEs and 95% intervals. The [independent R analysis](../tidyverse/README.md) checks both tables.
 
 ## Adjusted associations
 

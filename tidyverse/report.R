@@ -1,5 +1,5 @@
 # Only publish aggregate estimates, not joined records or participant keys.
-report_lines <- function(estimates, strict, checks) {
+report_lines <- function(estimates, strict, checks, strict_checks) {
   table <- estimates |>
     mutate(nutrient = if_else(measure == measure_labels[["fiber"]], "Fiber", "Sodium"),
            interval = sprintf("%.2f (%.2f, %.2f)", estimate, lower_95, upper_95)) |>
@@ -32,6 +32,8 @@ report_lines <- function(estimates, strict, checks) {
     with(audit, sprintf("| %s | %d | %d | %.8f |", field, checked, passed, max_error)), "",
     "The effective sample size is the Kish unequal-weight calculation, not a design-effect adjustment for clustering. It is not used to compute the intervals.", "",
     "## Sensitivity to a zero-energy day", "",
+    sprintf("**%d of %d additional numeric cells agree** with the [Python strict table](../../outputs/nutrient_density_strict.csv) under the same comparison rules.",
+            sum(strict_checks$match), nrow(strict_checks)), "",
     "The reproduction requires positive combined energy. The stricter analysis requires positive energy on both days. Change is strict minus reproduction, in the units above. This is a sensitivity check, not a test of differences.", "",
     "| Group | Nutrient | Strict n | Reproduction | Strict | Change |", "|:---|:---|---:|---:|---:|---:|",
     with(sensitivity, sprintf("| %s | %s | %d | %.4f | %.4f | %+.4f |",

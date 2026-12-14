@@ -38,6 +38,8 @@ The effective sample size is the Kish unequal-weight calculation, not a design-e
 
 ## Sensitivity to a zero-energy day
 
+**84 of 84 additional numeric cells agree** with the [Python strict table](../../outputs/nutrient_density_strict.csv) under the same comparison rules.
+
 The reproduction requires positive combined energy. The stricter analysis requires positive energy on both days. Change is strict minus reproduction, in the units above. This is a sensitivity check, not a test of differences.
 
 | Group | Nutrient | Strict n | Reproduction | Strict | Change |
